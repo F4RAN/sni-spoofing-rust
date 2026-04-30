@@ -322,7 +322,6 @@ pub fn run_sniffer(
         } else {
             if fl & tcp::ACK != 0
                 && fl & (tcp::SYN | tcp::FIN | tcp::RST) == 0
-                && plen == 0
                 && conn.fake_injected
             {
                 if let Some(isn) = conn.isn {

@@ -168,7 +168,14 @@ async fn handle_inner(
     match confirmed {
         Ok(Ok(())) => {}
         Ok(Err(e)) => return Err(e),
-        Err(_) => return Err(HandlerError::Timeout),
+        Err(_) => {
+            // Server did not send a correction ACK for the out-of-window fake packet.
+            // This is expected with CDNs that silently drop such packets (e.g. Cloudflare).
+            // The fake is mathematically guaranteed to be out-of-window (seq = ISN+1-payload_len),
+            // so the server must have ignored it. Proceed with the relay.
+            warn!(upstream = %upstream_addr, "no fake ACK from server, proceeding anyway");
+            let _ = cmd_tx.send(SnifferCommand::Deregister(Deregistration { conn_id }));
+        }
     }
 
     info!(port = local_addr.port(), "fake confirmed, starting relay");
